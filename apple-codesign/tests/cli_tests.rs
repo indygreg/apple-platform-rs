@@ -253,6 +253,7 @@ fn cli_tests() {
     let coreutils_bin = coreutils_multicall.parent().unwrap();
 
     let cases = TestCases::new();
+    cases.register_bin("rcodesign", PathBuf::from(env!("CARGO_BIN_EXE_rcodesign")));
 
     for bin in COREUTILS_BINARIES {
         let mut bin_path = coreutils_bin.join(bin);
