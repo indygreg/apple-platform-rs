@@ -67,10 +67,10 @@ impl Segment {
                 vmsize: U64::new(endian, vm_length as _),
                 fileoff: U64::new(endian, file_offset as _),
                 filesize: U64::new(endian, file_length as _),
-                maxprot: U32::new(endian, 0),
-                initprot: U32::new(endian, 0),
+                maxprot: U32::new(endian, VmProt(0)),
+                initprot: U32::new(endian, VmProt(0)),
                 nsects: U32::new(endian, section_count as _),
-                flags: U32::new(endian, self.flags),
+                flags: U32::new(endian, SegmentFlags(self.flags)),
             };
 
             Ok(bytes_of(&segment).to_vec())
@@ -88,10 +88,10 @@ impl Segment {
                 vmsize: U32::new(endian, vm_length as _),
                 fileoff: U32::new(endian, file_offset as _),
                 filesize: U32::new(endian, file_length as _),
-                maxprot: U32::new(endian, 0),
-                initprot: U32::new(endian, 0),
+                maxprot: U32::new(endian, VmProt(0)),
+                initprot: U32::new(endian, VmProt(0)),
                 nsects: U32::new(endian, section_count as _),
-                flags: U32::new(endian, self.flags),
+                flags: U32::new(endian, SegmentFlags(self.flags)),
             };
 
             Ok(bytes_of(&segment).to_vec())
@@ -154,7 +154,7 @@ impl Section {
                 align: U32::new(endian, alignment as _),
                 reloff: U32::new(endian, 0),
                 nreloc: U32::new(endian, 0),
-                flags: U32::new(endian, self.flags),
+                flags: U32::new(endian, SectionFlags(self.flags)),
                 reserved1: U32::new(endian, 0),
                 reserved2: U32::new(endian, 0),
                 reserved3: U32::new(endian, 0),
@@ -171,7 +171,7 @@ impl Section {
                 align: U32::new(endian, alignment as _),
                 reloff: U32::new(endian, 0),
                 nreloc: U32::new(endian, 0),
-                flags: U32::new(endian, self.flags),
+                flags: U32::new(endian, SectionFlags(self.flags)),
                 reserved1: U32::new(endian, 0),
                 reserved2: U32::new(endian, 0),
             };
@@ -373,11 +373,11 @@ impl MachOBuilder {
             let header = MachHeader64 {
                 magic: U32::new(BigEndian, magic),
                 cputype: U32::new(endian, cpu_type),
-                cpusubtype: U32::new(endian, cpu_sub_type),
-                filetype: U32::new(endian, self.file_type),
+                cpusubtype: U32::new(endian, cpu_sub_type.into()),
+                filetype: U32::new(endian, FileType(self.file_type)),
                 ncmds: U32::new(endian, number_commands),
                 sizeofcmds: U32::new(endian, size_of_commands),
-                flags: U32::new(endian, self.macho_flags),
+                flags: U32::new(endian, FileFlags(self.macho_flags)),
                 reserved: U32::default(),
             };
 
@@ -391,11 +391,11 @@ impl MachOBuilder {
             let header = MachHeader32 {
                 magic: U32::new(BigEndian, magic),
                 cputype: U32::new(endian, cpu_type),
-                cpusubtype: U32::new(endian, cpu_sub_type),
-                filetype: U32::new(endian, self.file_type),
+                cpusubtype: U32::new(endian, cpu_sub_type.into()),
+                filetype: U32::new(endian, FileType(self.file_type)),
                 ncmds: U32::new(endian, number_commands),
                 sizeofcmds: U32::new(endian, size_of_commands),
-                flags: U32::new(endian, self.macho_flags),
+                flags: U32::new(endian, FileFlags(self.macho_flags)),
             };
 
             Ok(bytes_of(&header).to_vec())
