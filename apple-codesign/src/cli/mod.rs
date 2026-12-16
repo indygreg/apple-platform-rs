@@ -32,7 +32,6 @@ use {
     },
     base64::{engine::general_purpose::STANDARD as STANDARD_ENGINE, Engine},
     clap::{ArgAction, Args, Parser, Subcommand},
-    difference::{Changeset, Difference},
     log::{error, warn, LevelFilter},
     serde::{Deserialize, Serialize},
     spki::EncodePublicKey,
@@ -385,30 +384,31 @@ impl CliCommand for DiffSignatures {
         let a = serde_yaml::to_string(&a_entities)?;
         let b = serde_yaml::to_string(&b_entities)?;
 
-        let Changeset { diffs, .. } = Changeset::new(&a, &b, "\n");
-
-        for item in diffs {
-            match item {
-                Difference::Same(ref x) => {
-                    for line in x.lines() {
-                        println!(" {line}");
-                    }
-                }
-                Difference::Add(ref x) => {
-                    for line in x.lines() {
-                        println!("+{line}");
-                    }
-                }
-                Difference::Rem(ref x) => {
-                    for line in x.lines() {
-                        println!("-{line}");
-                    }
-                }
-            }
+        for line in diff_lines(&a, &b) {
+            println!("{line}");
         }
 
         Ok(())
     }
+}
+
+/// Render a line-based diff of `a` against `b`.
+///
+/// Each line of output is a line of input prefixed with ` ` (in both), `+`
+/// (only in `b`) or `-` (only in `a`).
+fn diff_lines(a: &str, b: &str) -> Vec<String> {
+    similar::TextDiff::from_lines(a, b)
+        .iter_all_changes()
+        .map(|change| {
+            let prefix = match change.tag() {
+                similar::ChangeTag::Equal => ' ',
+                similar::ChangeTag::Insert => '+',
+                similar::ChangeTag::Delete => '-',
+            };
+            let line = change.value();
+            format!("{prefix}{}", line.strip_suffix('\n').unwrap_or(line))
+        })
+        .collect()
 }
 
 #[cfg(feature = "notarize")]
@@ -2541,5 +2541,23 @@ mod test {
     #[test]
     fn verify_cli() {
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn diff_lines_marks_each_line() {
+        let a = "same\nremoved\nalso same\n";
+        let b = "same\nadded\nalso same\nappended";
+
+        assert_eq!(
+            diff_lines(a, b),
+            vec![" same", "-removed", "+added", " also same", "+appended"]
+        );
+    }
+
+    #[test]
+    fn diff_lines_of_identical_input_has_no_changes() {
+        let a = "one\ntwo\n";
+
+        assert_eq!(diff_lines(a, a), vec![" one", " two"]);
     }
 }
