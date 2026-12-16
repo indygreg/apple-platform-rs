@@ -15,7 +15,8 @@ use {
     der::{asn1, Decode, Document, Encode, SecretDocument},
     digest::DynDigest,
     elliptic_curve::{
-        sec1::{FromEncodedPoint, ModulusSize, ToEncodedPoint},
+        pkcs8::AssociatedOid,
+        sec1::{FromSec1Point, ModulusSize, ToSec1Point},
         AffinePoint, Curve, CurveArithmetic, FieldBytesSize, SecretKey as ECSecretKey,
     },
     oid_registry::{
@@ -140,8 +141,8 @@ impl PublicKeyPeerDecrypt for InMemoryRsaKey {
 #[derive(Clone, Debug)]
 pub struct InMemoryEcdsaKey<C>
 where
-    C: Curve + CurveArithmetic,
-    AffinePoint<C>: FromEncodedPoint<C> + ToEncodedPoint<C>,
+    C: AssociatedOid + Curve + CurveArithmetic,
+    AffinePoint<C>: FromSec1Point<C> + ToSec1Point<C>,
     FieldBytesSize<C>: ModulusSize,
 {
     curve: ObjectIdentifier,
@@ -150,8 +151,8 @@ where
 
 impl<C> InMemoryEcdsaKey<C>
 where
-    C: Curve + CurveArithmetic,
-    AffinePoint<C>: FromEncodedPoint<C> + ToEncodedPoint<C>,
+    C: AssociatedOid + Curve + CurveArithmetic,
+    AffinePoint<C>: FromSec1Point<C> + ToSec1Point<C>,
     FieldBytesSize<C>: ModulusSize,
 {
     pub fn curve(&self) -> Result<EcdsaCurve, AppleCodesignError> {
@@ -167,8 +168,8 @@ where
 
 impl<C> TryFrom<InMemoryEcdsaKey<C>> for InMemorySigningKeyPair
 where
-    C: Curve + CurveArithmetic,
-    AffinePoint<C>: FromEncodedPoint<C> + ToEncodedPoint<C>,
+    C: AssociatedOid + Curve + CurveArithmetic,
+    AffinePoint<C>: FromSec1Point<C> + ToSec1Point<C>,
     FieldBytesSize<C>: ModulusSize,
 {
     type Error = AppleCodesignError;
@@ -189,12 +190,15 @@ where
 
 impl<C> EncodePrivateKey for InMemoryEcdsaKey<C>
 where
-    C: Curve + CurveArithmetic,
-    AffinePoint<C>: FromEncodedPoint<C> + ToEncodedPoint<C>,
+    C: AssociatedOid + Curve + CurveArithmetic,
+    AffinePoint<C>: FromSec1Point<C> + ToSec1Point<C>,
     FieldBytesSize<C>: ModulusSize,
 {
     fn to_pkcs8_der(&self) -> pkcs8::Result<SecretDocument> {
-        let private_key = self.secret_key.to_sec1_der()?;
+        let private_key = self
+            .secret_key
+            .to_sec1_der()
+            .map_err(|_| pkcs8::Error::KeyMalformed)?;
 
         PrivateKeyInfo {
             algorithm: AlgorithmIdentifier {
@@ -211,8 +215,8 @@ where
 
 impl<C> PublicKeyPeerDecrypt for InMemoryEcdsaKey<C>
 where
-    C: Curve + CurveArithmetic,
-    AffinePoint<C>: FromEncodedPoint<C> + ToEncodedPoint<C>,
+    C: AssociatedOid + Curve + CurveArithmetic,
+    AffinePoint<C>: FromSec1Point<C> + ToSec1Point<C>,
     FieldBytesSize<C>: ModulusSize,
 {
     fn decrypt(&self, _ciphertext: &[u8]) -> Result<Vec<u8>, RemoteSignError> {
@@ -301,7 +305,8 @@ impl<'a> TryFrom<PrivateKeyInfo<'a>> for InMemoryPrivateKey {
 
                 match curve_oid.as_bytes() {
                     x if x == OID_EC_P256.as_bytes() => {
-                        let secret_key = ECSecretKey::<NistP256>::try_from(value)?;
+                        let secret_key = ECSecretKey::<NistP256>::from_sec1_der(value.private_key)
+                            .map_err(|_| pkcs8::Error::KeyMalformed)?;
 
                         Ok(Self::EcdsaP256(InMemoryEcdsaKey {
                             curve: curve_oid,
@@ -370,12 +375,9 @@ impl Sign for InMemoryPrivateKey {
 
     fn public_key_data(&self) -> Bytes {
         match self {
-            Self::EcdsaP256(key) => Bytes::copy_from_slice(
-                key.secret_key
-                    .public_key()
-                    .to_encoded_point(false)
-                    .as_bytes(),
-            ),
+            Self::EcdsaP256(key) => {
+                Bytes::copy_from_slice(key.secret_key.public_key().to_sec1_point(false).as_bytes())
+            }
             Self::Ed25519(key) => {
                 if let Ok(key) = Ed25519KeyPair::from_seed_unchecked(key.private_key.as_ref()) {
                     Bytes::copy_from_slice(key.public_key().as_ref())
@@ -1007,7 +1009,18 @@ mod test {
         let pki = PrivateKeyInfo::from_der(SECP256_PKCS8_DER).unwrap();
         let key = InMemoryPrivateKey::try_from(pki).unwrap();
 
-        assert_eq!(key.to_pkcs8_der().unwrap().as_bytes(), SECP256_PKCS8_DER);
+        assert_eq!(key.public_key_data().as_ref(), ring_public_key_data);
+
+        // The export carries the curve's parameters in the SEC1 ECPrivateKey, as
+        // RFC 5915 requires, where the test key omits them. So compare the key it
+        // holds, and that the export is stable, rather than the original bytes.
+        let exported = key.to_pkcs8_der().unwrap();
+        let reimported = InMemoryPrivateKey::from_pkcs8_der(exported.as_bytes())?;
+        assert_eq!(reimported.public_key_data().as_ref(), ring_public_key_data);
+        assert_eq!(
+            reimported.to_pkcs8_der().unwrap().as_bytes(),
+            exported.as_bytes()
+        );
 
         InMemorySigningKeyPair::from_pkcs8_der(SECP256_PKCS8_DER)?;
         let our_key = InMemorySigningKeyPair::try_from(key)?;
