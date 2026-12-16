@@ -25,7 +25,7 @@ use {
     pkcs1::RsaPrivateKey,
     pkcs8::{EncodePrivateKey, ObjectIdentifier, PrivateKeyInfo},
     ring::signature::{Ed25519KeyPair, KeyPair},
-    rsa::{pkcs1::DecodeRsaPrivateKey, BigUint, Oaep, RsaPrivateKey as RsaConstructedKey},
+    rsa::{pkcs1::DecodeRsaPrivateKey, Oaep, PrivateKey as RsaConstructedKey},
     signature::Signer,
     spki::AlgorithmIdentifier,
     std::{
@@ -81,16 +81,7 @@ impl InMemoryRsaKey {
 
 impl From<&InMemoryRsaKey> for RsaConstructedKey {
     fn from(key: &InMemoryRsaKey) -> Self {
-        let key = key.rsa_private_key();
-
-        let n = BigUint::from_bytes_be(key.modulus.as_bytes());
-        let e = BigUint::from_bytes_be(key.public_exponent.as_bytes());
-        let d = BigUint::from_bytes_be(key.private_exponent.as_bytes());
-        let prime1 = BigUint::from_bytes_be(key.prime1.as_bytes());
-        let prime2 = BigUint::from_bytes_be(key.prime2.as_bytes());
-        let primes = vec![prime1, prime2];
-
-        Self::from_components(n, e, d, primes).expect("inputs valid")
+        Self::from_pkcs1_der(key.private_key.as_bytes()).expect("inputs valid")
     }
 }
 
@@ -127,7 +118,7 @@ impl PublicKeyPeerDecrypt for InMemoryRsaKey {
         let key = RsaConstructedKey::from_pkcs1_der(self.private_key.as_bytes())
             .map_err(|e| RemoteSignError::Crypto(format!("failed to parse RSA key: {e}")))?;
 
-        let padding = Oaep::new::<sha2::Sha256>();
+        let padding = Oaep::<rsa::sha2::Sha256>::new();
 
         let plaintext = key
             .decrypt(padding, ciphertext)
@@ -926,6 +917,7 @@ mod test {
     use {
         super::*,
         ring::signature::{EcdsaKeyPair, KeyPair, RsaKeyPair},
+        rsa::pkcs8::EncodePrivateKey as _,
         x509_certificate::Sign,
     };
 
@@ -960,9 +952,64 @@ mod test {
 
         InMemoryPrivateKey::from_pkcs8_der(RSA_2048_PKCS8_DER)?;
 
-        let random_key = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 2048).unwrap();
+        let random_key = rsa::PrivateKey::new(&mut rand::rng(), 2048).unwrap();
         let random_key_pkcs8 = random_key.to_pkcs8_der().unwrap();
         InMemorySigningKeyPair::from_pkcs8_der(random_key_pkcs8.as_bytes())?;
+
+        Ok(())
+    }
+
+    #[test]
+    fn rsa_key_converts_to_rsa_crate_key() -> Result<(), AppleCodesignError> {
+        use rsa::pkcs8::DecodePrivateKey;
+
+        let expected = rsa::PrivateKey::from_pkcs8_der(RSA_2048_PKCS8_DER).unwrap();
+
+        let InMemoryPrivateKey::Rsa(key) = InMemoryPrivateKey::from_pkcs8_der(RSA_2048_PKCS8_DER)?
+        else {
+            panic!("expected an RSA key");
+        };
+
+        let converted = RsaConstructedKey::from(&key);
+        assert_eq!(converted.to_public_key(), expected.to_public_key());
+        converted.validate().unwrap();
+
+        Ok(())
+    }
+
+    /// An RSA session join string encrypted by the initiator is decrypted by the
+    /// in-memory key, exercising RSA-OAEP on both sides of the negotiation.
+    #[test]
+    fn rsa_session_join_round_trip() -> Result<(), AppleCodesignError> {
+        use {
+            crate::remote_signing::session_negotiation::{
+                create_session_joiner, PublicKeyInitiator, SessionInitiatePeer, SessionJoinState,
+            },
+            rsa::pkcs8::{DecodePrivateKey, EncodePublicKey},
+        };
+
+        let public_key_der = rsa::PrivateKey::from_pkcs8_der(RSA_2048_PKCS8_DER)
+            .unwrap()
+            .to_public_key()
+            .to_public_key_der()
+            .unwrap();
+
+        let initiator = PublicKeyInitiator::new(
+            public_key_der.as_bytes(),
+            Some("wss://example.com/".to_string()),
+        )?;
+        let session_id = initiator.session_id().to_string();
+
+        let key = InMemoryPrivateKey::from_pkcs8_der(RSA_2048_PKCS8_DER)?;
+
+        let mut joiner = create_session_joiner(initiator.session_join_string_base64()?)?;
+        joiner.register_state(SessionJoinState::PublicKeyDecrypt(
+            key.to_public_key_peer_decrypt()?,
+        ))?;
+        let context = joiner.join_context()?;
+
+        assert_eq!(context.session_id, session_id);
+        assert_eq!(context.server_url.as_deref(), Some("wss://example.com/"));
 
         Ok(())
     }

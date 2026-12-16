@@ -13,7 +13,6 @@ use {
     der::{Decode, Encode},
     minicbor::{encode::Write, Decode as CborDecode, Decoder, Encode as CborEncode, Encoder},
     oid_registry::OID_PKCS1_RSAENCRYPTION,
-    pkcs1::RsaPublicKey as RsaPublicKeyAsn1,
     ring::{
         aead::{
             Aad, BoundKey, Nonce, NonceSequence, OpeningKey, SealingKey, UnboundKey, AES_128_GCM,
@@ -23,7 +22,7 @@ use {
         hkdf::{Salt, HKDF_SHA256},
         rand::{SecureRandom, SystemRandom},
     },
-    rsa::{BigUint, Oaep, RsaPublicKey},
+    rsa::{pkcs1::DecodeRsaPublicKey, Oaep, PublicKey as RsaPublicKey},
     scroll::{Pwrite, LE},
     spake2::{Ed25519Group, Identity, Password, Spake2},
     spki::SubjectPublicKeyInfoRef,
@@ -518,22 +517,15 @@ impl PublicKeyInitiator {
 
         let aes_ciphertext = match spki.algorithm.oid.as_ref() {
             x if x == OID_PKCS1_RSAENCRYPTION.as_bytes() => {
-                let public_key = RsaPublicKeyAsn1::from_der(spki.subject_public_key.raw_bytes())
+                let rsa_public = RsaPublicKey::from_pkcs1_der(spki.subject_public_key.raw_bytes())
                     .map_err(|e| {
                         RemoteSignError::Crypto(format!("when parsing RSA public key: {e}"))
                     })?;
 
-                let n = BigUint::from_bytes_be(public_key.modulus.as_bytes());
-                let e = BigUint::from_bytes_be(public_key.public_exponent.as_bytes());
-
-                let rsa_public = RsaPublicKey::new(n, e).map_err(|e| {
-                    RemoteSignError::Crypto(format!("when constructing RSA public key: {e}"))
-                })?;
-
-                let padding = Oaep::new::<sha2::Sha256>();
+                let padding = Oaep::<rsa::sha2::Sha256>::new();
 
                 rsa_public
-                    .encrypt(&mut rand::thread_rng(), padding, &aes_key_data)
+                    .encrypt(&mut rand::rng(), padding, &aes_key_data)
                     .map_err(|e| {
                         RemoteSignError::Crypto(format!("RSA public key encryption error: {e}"))
                     })?
