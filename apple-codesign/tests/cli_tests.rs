@@ -179,11 +179,16 @@ fn download_coreutils_artifact(
             eprintln!("looking for {} in zip file", multicall_filename);
             let mut archive = zip::ZipArchive::new(std::io::Cursor::new(data))?;
 
-            let archive_name = archive
-                .file_names()
-                .find(|f| f.ends_with(multicall_filename))
-                .ok_or_else(|| anyhow!("could not find multicall binary in zip file"))?
-                .to_string();
+            let mut found = None;
+            for name in archive.file_names() {
+                let name = name?;
+                if name.ends_with(multicall_filename) {
+                    found = Some(name.into_owned());
+                    break;
+                }
+            }
+            let archive_name =
+                found.ok_or_else(|| anyhow!("could not find multicall binary in zip file"))?;
 
             eprintln!("extracting {} from zip file", archive_name);
             let mut zf = archive.by_name(&archive_name)?;
