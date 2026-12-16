@@ -30,20 +30,14 @@ const COREUTILS_ZIP_TRIPLES: [&str; 2] = ["i686-pc-windows-msvc", "x86_64-pc-win
 
 /// Ensures Rust coreutils multicall binary is available.
 ///
-/// Essentially runs `cargo install coreutils` into the `target/coreutils` directory
-/// for the current Cargo workspace project.
+/// Essentially runs `cargo install coreutils` into the `coreutils` directory of
+/// Cargo's temporary directory for integration tests (`target/tmp`).
+///
+/// The directory comes from `CARGO_TARGET_TMPDIR` rather than from walking up
+/// from the test executable, whose location differs between Cargo's build
+/// directory layouts.
 fn ensure_coreutils_multicall() -> anyhow::Result<PathBuf> {
-    let current_exe = std::env::current_exe()?;
-
-    let target_dir = current_exe
-        .parent()
-        .ok_or_else(|| anyhow!("unable to determine current exe parent"))?
-        .parent()
-        .ok_or_else(|| anyhow!("unable to determine parent directory of current exe directory"))?
-        .parent()
-        .ok_or_else(|| anyhow!("unable to parent grandparent of current exe directory"))?;
-
-    let coreutils_dir = target_dir.join("coreutils");
+    let coreutils_dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("coreutils");
 
     let coreutils_bin_dir = coreutils_dir.join("bin");
 
@@ -253,6 +247,12 @@ fn cli_tests() {
     let coreutils_bin = coreutils_multicall.parent().unwrap();
 
     let cases = TestCases::new();
+
+    // Register the binary under test by the path Cargo gives integration tests.
+    // trycmd's fallback lookup looks beside the test executable, which only finds
+    // it in Cargo's older build directory layout; when that lookup misses, every
+    // `rcodesign` step is reported as ignored instead of failing.
+    cases.register_bin("rcodesign", PathBuf::from(env!("CARGO_BIN_EXE_rcodesign")));
 
     for bin in COREUTILS_BINARIES {
         let mut bin_path = coreutils_bin.join(bin);
