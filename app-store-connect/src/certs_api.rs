@@ -6,9 +6,8 @@
 
 use crate::{AppStoreConnectClient, Result};
 use base64::{engine::general_purpose::STANDARD as STANDARD_ENGINE, Engine};
-use rand::rngs::OsRng;
 use rsa::pkcs8::{EncodePrivateKey, LineEnding};
-use rsa::RsaPrivateKey;
+use rsa::PrivateKey;
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::Write;
@@ -16,16 +15,7 @@ use std::path::Path;
 use x509_certificate::{InMemorySigningKeyPair, X509CertificateBuilder};
 
 pub fn generate_signing_certificate(api_key: &Path, ty: CertificateType, pem: &Path) -> Result<()> {
-    let secret = RsaPrivateKey::new(&mut OsRng, 2048)?;
-    let key = InMemorySigningKeyPair::from_pkcs8_der(secret.to_pkcs8_der()?.as_bytes())?;
-    let mut builder = X509CertificateBuilder::default();
-    builder
-        .subject()
-        .append_common_name_utf8_string("Apple Code Signing CSR")
-        .expect("only valid chars");
-    let csr = builder
-        .create_certificate_signing_request(&key)?
-        .encode_pem()?;
+    let (secret, csr) = new_signing_request()?;
     let cer = AppStoreConnectClient::from_json_path(api_key)?
         .create_certificate(csr, ty)?
         .data
@@ -36,6 +26,21 @@ pub fn generate_signing_certificate(api_key: &Path, ty: CertificateType, pem: &P
     f.write_all(secret.to_pkcs8_pem(LineEnding::CRLF)?.as_bytes())?;
     f.write_all(cer.as_bytes())?;
     Ok(())
+}
+
+/// A new 2048-bit RSA key, and a PEM encoded certificate signing request for it.
+fn new_signing_request() -> Result<(PrivateKey, String)> {
+    let secret = PrivateKey::new(&mut rand::rng(), 2048)?;
+    let key = InMemorySigningKeyPair::from_pkcs8_der(secret.to_pkcs8_der()?.as_bytes())?;
+    let mut builder = X509CertificateBuilder::default();
+    builder
+        .subject()
+        .append_common_name_utf8_string("Apple Code Signing CSR")
+        .expect("only valid chars");
+    let csr = builder
+        .create_certificate_signing_request(&key)?
+        .encode_pem()?;
+    Ok((secret, csr))
 }
 
 const APPLE_CERTIFICATE_URL: &str = "https://api.appstoreconnect.apple.com/v1/certificates";
@@ -166,4 +171,25 @@ pub struct CertificateAttributes {
     pub platform: Option<String>,
     pub serial_number: String,
     pub certificate_type: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use {super::*, rsa::pkcs1::EncodeRsaPublicKey, rsa::traits::PublicKeyParts};
+
+    #[test]
+    fn signing_request_is_for_a_new_2048_bit_key() -> Result<()> {
+        let (secret, csr) = new_signing_request()?;
+        assert_eq!(secret.size(), 256);
+
+        let csr = pem::parse(csr)?;
+        assert_eq!(csr.tag(), "CERTIFICATE REQUEST");
+        let public = secret.to_public_key().to_pkcs1_der()?;
+        assert!(csr
+            .contents()
+            .windows(public.as_bytes().len())
+            .any(|w| w == public.as_bytes()));
+
+        Ok(())
+    }
 }

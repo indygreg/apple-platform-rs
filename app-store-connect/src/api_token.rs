@@ -150,3 +150,42 @@ impl ConnectTokenEncoder {
 #[derive(Clone, Copy, Debug, Error)]
 #[error("no app store connect api key found")]
 pub struct MissingApiKey;
+
+#[cfg(test)]
+mod tests {
+    use {
+        super::*,
+        jsonwebtoken::{DecodingKey, Validation},
+    };
+
+    // A P-256 key made for this test only, in the PKCS#8 PEM form of an App Store Connect `.p8`.
+    const PRIVATE_KEY: &str = "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgwOfliBF4zlfO1MUG\nnesqRyGGcvNVi5iUCTt/SUM4uHOhRANCAARFRw5kxhsAup0OfO8kVNocNqiJwpzd\n0/6mqbC57P3kU6IQIZrjijGJdGKhxUEOTZrCYj34giekE0wZIUPyEkV0\n-----END PRIVATE KEY-----";
+    const PUBLIC_KEY: &str = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAERUcOZMYbALqdDnzvJFTaHDaoicKc\n3dP+pqmwuez95FOiECGa44oxiXRiocVBDk2awmI9+IInpBNMGSFD8hJFdA==\n-----END PUBLIC KEY-----";
+
+    #[test]
+    fn token_verifies_with_the_public_key() -> Result<()> {
+        let encoder = ConnectTokenEncoder::from_ecdsa_pem(
+            "DEADBEEF42".to_string(),
+            "issuer".to_string(),
+            PRIVATE_KEY.as_bytes(),
+        )?;
+        let token = encoder.new_token(300)?;
+
+        let header = jsonwebtoken::decode_header(&token)?;
+        assert_eq!(header.alg, Algorithm::ES256);
+        assert_eq!(header.kid.as_deref(), Some("DEADBEEF42"));
+
+        let mut validation = Validation::new(Algorithm::ES256);
+        validation.set_audience(&["appstoreconnect-v1"]);
+        validation.set_issuer(&["issuer"]);
+        let claims = jsonwebtoken::decode::<ConnectTokenRequest>(
+            &token,
+            &DecodingKey::from_ec_pem(PUBLIC_KEY.as_bytes())?,
+            &validation,
+        )?
+        .claims;
+        assert_eq!(claims.exp - claims.iat, 300);
+
+        Ok(())
+    }
+}
