@@ -299,6 +299,11 @@ impl Notarizer {
 
         // upload using s3 api
         warn!("resolving AWS S3 configuration from Apple-provided credentials");
+        // The SDK's default HTTPS client honors the HTTPS_PROXY, ALL_PROXY, and
+        // NO_PROXY environment variables (upper or lower case) when the behavior
+        // version is 2025-08-07 or newer. That is what makes this upload work
+        // behind a proxy, so keep it in mind before pinning an older behavior
+        // version or providing a custom HTTP client.
         let config = rt.block_on(
             aws_config::defaults(aws_config::BehaviorVersion::latest())
                 .credentials_provider(Credentials::new(
