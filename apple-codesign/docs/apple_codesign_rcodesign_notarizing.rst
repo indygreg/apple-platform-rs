@@ -83,6 +83,43 @@ identifier::
      --api-key-file ~/.appstoreconnect/key.json \
      <submission ID>
 
+.. _apple_codesign_notarization_proxy:
+
+Using an HTTP Proxy
+===================
+
+Notarizing and stapling talk to Apple's Notary API, to the Amazon S3 bucket
+that ``notary-submit`` uploads the asset to, and to Apple's notarization
+ticket service. All of these requests go through an HTTP proxy when the
+standard proxy environment variables are set:
+
+``HTTPS_PROXY``
+   Proxy for HTTPS requests. Notarization and stapling only make HTTPS
+   requests, so this is the variable to set.
+
+``HTTP_PROXY``
+   Proxy for plain HTTP requests. Signing with ``rcodesign sign`` contacts
+   Apple's time-stamp server at ``http://timestamp.apple.com/ts01`` over plain
+   HTTP, so it uses this variable, not ``HTTPS_PROXY``.
+
+``ALL_PROXY``
+   Fallback proxy for requests the variables above don't cover.
+
+``NO_PROXY``
+   Comma-separated list of hosts to contact directly, bypassing the proxy.
+
+Each variable can also be spelled in lowercase (``https_proxy`` and so on).
+If both spellings are set, the uppercase one is used, even when it is empty.
+
+If the proxy requires authentication, put the credentials in the proxy URL,
+percent-encoding any special characters::
+
+   export HTTPS_PROXY=http://user:password@proxy.example.com:8080
+   rcodesign notary-submit \
+     --api-key-file ~/.appstoreconnect/key.json \
+     --staple \
+     path/to/file/to/notarize
+
 .. _apple_codesign_notarization_problems:
 
 Common Notarization Problems
