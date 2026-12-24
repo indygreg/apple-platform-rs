@@ -14,6 +14,9 @@ Released on ReleaseDate.
   (#183)
 * Handle DER plists encoded as a SET. (#182)
 * Notarization network polling now handles some transient network errors. (#174)
+* The S3 upload during notarization now honors the `HTTPS_PROXY`, `ALL_PROXY`,
+  and `NO_PROXY` environment variables (upper or lower case), so notarization
+  works behind an HTTP proxy. Proxy configuration is now documented. (#212)
 * MSRV 1.81 -> 1.92.
 * `aws-smithy-http` 0.60 -> 0.62.
 * `cryptographic-message-syntax` 0.27 -> 0.28.
