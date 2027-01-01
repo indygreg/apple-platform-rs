@@ -10,11 +10,10 @@ Released on ReleaseDate.
   PKCS#11 based signing providers.) (#198)
 * Mach-O file sniffing has been refined to prevent false positives on
   Java `.class` files. (#175)
-* Interpret empty signature data in Mach-O load command as a missing signature.
-  (#183)
+* Interpret empty signature data in Mach-O load command as a missing signature. (#183)
 * Handle DER plists encoded as a SET. (#182)
 * Notarization network polling now handles some transient network errors. (#174)
-* MSRV 1.81 -> 1.92.
+* MSRV 1.81 -> 1.94.1.
 * `aws-smithy-http` 0.60 -> 0.62.
 * `cryptographic-message-syntax` 0.27 -> 0.28.
 * `cryptoki` 0.11 -> 0.12.
@@ -132,8 +131,8 @@ Released on 2024-01-17.
 Released on 2023-11-17.
 
 * (New feature) On Windows, it is now possible to sign with code signing
-  certificates stored in the Windows Certificate Store. The `sign` command
-  (and other commands taking certificate sources) gained `--windows-store-name`
+  certificates stored in the Windows Certificate Store. The `sign` command (and other commands taking certificate
+  sources) gained `--windows-store-name`
   and `--windows-store-sha1-fingerprint` arguments to specify a certificate in
   the Windows Certificate Store to use. New commands
   `windows-store-print-certificates` and
@@ -188,8 +187,8 @@ regression in remote signing CLI argument handling.)
   (#83)
 * Detection of nested bundles now looks for `CFBundlePackageType` or
   `CFBundleIdentifier` in bundle `Info.plist` and ignores *bundles*
-  lacking these. As a result, we no longer attempt signing of storybook
-  *bundles* and other non-signable bundle-looking directories and no
+  lacking these. As a result, we no longer attempt signing of storybook *bundles* and other non-signable bundle-looking
+  directories and no
   longer likely encounter errors in the process. (#38)
 * CLI arguments for paths are now consistently named `--foo-file`
   instead of using a mix of `--foo-path`, `--foo-filename`, and
@@ -203,8 +202,7 @@ regression in remote signing CLI argument handling.)
   identifier from the filename rather than preserving the identifier in an
   existing signature. This helps ensure identifiers stay in sync and prevents
   bad signatures. (#109)
-* `print-signature-info` now prints the entitlements plist decoded from DER.
-  (#75)
+* `print-signature-info` now prints the entitlements plist decoded from DER. (#75)
 * We no longer obtain placeholder time-stamp tokens when estimating the size
   of embedded signatures. Instead, we statically reserve 8192 bytes for the
   token. This may cause signatures to increase in size by a few kilobytes,
@@ -221,8 +219,7 @@ Released on 2023-11-09.
 * When signing bundles, the `CodeResources` file for nested Mach-O binaries
   now emits the code directory hashes for every code directory. Before, if
   a Mach-O contained both SHA-1 and SHA-256 code directories, only the
-  SHA-256 hash would be emitted. The new behavior matches Apple's tooling.
-  (#95)
+  SHA-256 hash would be emitted. The new behavior matches Apple's tooling. (#95)
 * The `generate-self-signed-certificate` command has gained the `--p12-file`
   and `--p12-password` arguments to write a self-signed certificate to a
   PKCS#12 / p12 / PFX file.
@@ -258,8 +255,7 @@ Released on 2023-11-09.
   on memory usage when signing large resources files. Mach-O binaries are
   still fully buffered in memory. (#45)
 * Removed `verify` warning about insecure code digests. The warning was spurious
-  and didn't take into account the nuanced logic for emitting SHA-1 digests.
-  (#50)
+  and didn't take into account the nuanced logic for emitting SHA-1 digests. (#50)
 * cryptographic-message-syntax 0.25 -> 0.26.
 * x509-certificate 0.22 -> 0.23.
 
@@ -327,8 +323,8 @@ Released on 2023-11-06.
   result in an `Error: I/O error: File exists (os error 17)` or similar.
 * When signing bundles, symlinks in directories marked as *nested* should
   now get properly sealed and installed. (#10)
-* When signing bundles, Mach-O binaries outside of *nested* directories
-  (e.g. `Libraries/libFoo.dylib`) are automatically detected as Mach-O
+* When signing bundles, Mach-O binaries outside of *nested* directories (e.g. `Libraries/libFoo.dylib`) are
+  automatically detected as Mach-O
   binaries and signed. This behavior conforms with our stated behavior of
   recursively signing all signable entities. However, it is incompatible
   with Apple's tooling, which only signs Mach-O binaries located in
@@ -435,8 +431,8 @@ Released on 2022-10-02.
 * `aws-config`, `aws-smithy-http` upgraded from 0.47 -> 0.49.
 * `aws-sdk-s3` upgraded from 0.17 -> 0.19.
 * `clap` upgraded from 3.1 -> 4.0. This entailed a lot of code changes to
-  argument parsing. Argument parsing behavior should be backwards compatible
-  (unless otherwise documented in this section) and any change in behavior is
+  argument parsing. Argument parsing behavior should be backwards compatible (unless otherwise documented in this
+  section) and any change in behavior is
   a bug.
 
 ## 0.19.0
@@ -483,8 +479,8 @@ Released on 2022-10-02.
 * **Major feature**: Notarization is now implemented in Rust and no longer
   requires Apple's *Transporter* application. Going forward, you only need
   the `rcodesign` executable (or this crate embedded as a library) and an
-  App Store Connect API Key to notarize. Major thanks to Robin Lambertz
-  (@roblabla) for contributing the bulk of the implementation in #593.
+  App Store Connect API Key to notarize. Major thanks to Robin Lambertz (@roblabla) for contributing the bulk of the
+  implementation in #593.
 * As a result of native notarization, integration with Apple's *Transporter*
   has been removed. The `find-transporter` command has been removed. Rust
   APIs related to Transporter, the *app metadata* XML format it used, and App
@@ -521,8 +517,7 @@ Released on 2022-10-02.
 * Fixed signing of Mach-O binaries having a gap between segments. (This is known
   to commonly occur in Go binaries.) In previous versions, we would compute
   digests of the file incorrectly and would encounter an assertion when copying
-  Mach-O data to the output binary. Both of these issues should now be fixed.
-  (#588 and #616)
+  Mach-O data to the output binary. Both of these issues should now be fixed. (#588 and #616)
 * minicbor crate upgraded from version 0.15. This created API differences in
   remote signing code.
 * The APIs around Mach-O file parsing have been significantly overhauled. It
@@ -737,8 +732,7 @@ Released on 2022-10-02.
 * Support for DER encoded entitlements in code signatures. Apple code signatures
   encode entitlements both in plist XML form and DER. Previously, we only supported
   the former. Now, if entitlements are being written, they are written in both XML
-  and DER. This should match the default behavior of `codesign` as of macOS 12.
-  (#513, #515)
+  and DER. This should match the default behavior of `codesign` as of macOS 12. (#513, #515)
 * When signing, the entitlements plist associated with the signing operation
   is now parsed and keys like `get-task-allow` and
   `com.apple.private.skip-library-validation` are now automatically propagated
@@ -773,8 +767,7 @@ Released on 2022-10-02.
 * Initial support for notarizing. The `rcodesign notarize` command can
   be used to upload an entity to Apple. The command can optionally wait on
   notarization to finish and staple the notarization ticket if notarization
-  is successful. The command currently only supports macOS app bundles
-  (`.app` directories).
+  is successful. The command currently only supports macOS app bundles (`.app` directories).
 
 ## 0.8.0
 

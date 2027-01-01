@@ -988,7 +988,7 @@ impl CliCommand for RemoteSign {
             let mut value = None;
 
             for _ in 0..3 {
-                if let Some(content) = dialoguer::Editor::new()
+                if let Some(content) = dialoguer::Editor::default()
                     .require_save(true)
                     .edit("# Please enter the -----BEGIN SESSION JOIN STRING---- content below.\n# Remember to save the file!")?
                 {
