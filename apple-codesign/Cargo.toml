@@ -19,7 +19,6 @@ path = "src/main.rs"
 anyhow = "1.0.106"
 aws-config = { version = "1.15.1", optional = true }
 aws-sdk-s3 = { version = "1.168.0", optional = true }
-aws-smithy-http = { version = "0.63.6", optional = true }
 aws-smithy-types = { version = "1.10.1", optional = true }
 base64 = "0.23.1"
 bcder = "0.7.7"
@@ -125,7 +124,6 @@ notarize = [
     "app-store-connect",
     "aws-config",
     "aws-sdk-s3",
-    "aws-smithy-http",
     "aws-smithy-types",
 ]
 smartcard = ["yubikey"]
