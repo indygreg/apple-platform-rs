@@ -6,7 +6,7 @@
 
 Released on ReleaseDate.
 
-* MSRV 1.81 -> 1.94.1.
+* MSRV 1.81 -> 1.99.0.
 
 ## 0.21.0
 

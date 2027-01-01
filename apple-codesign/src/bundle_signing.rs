@@ -423,7 +423,6 @@ impl<'a, 'key> BundleSigningContext<'a, 'key> {
             }
 
             let metadata = source_path.symlink_metadata()?;
-            let mtime = filetime::FileTime::from_last_modification_time(&metadata);
 
             if metadata.file_type().is_symlink() {
                 let target = std::fs::read_link(source_path)?;
@@ -433,10 +432,11 @@ impl<'a, 'key> BundleSigningContext<'a, 'key> {
                     target.display()
                 );
                 create_symlink(&dest_path, target)?;
-                filetime::set_symlink_file_times(
+                std::fs::set_times_nofollow(
                     &dest_path,
-                    filetime::FileTime::from_last_access_time(&metadata),
-                    mtime,
+                    std::fs::FileTimes::new()
+                        .set_accessed(metadata.accessed()?)
+                        .set_modified(metadata.modified()?),
                 )?;
             } else {
                 info!(
@@ -446,7 +446,10 @@ impl<'a, 'key> BundleSigningContext<'a, 'key> {
                 );
                 // TODO consider stripping XATTR_RESOURCEFORK_NAME and XATTR_FINDERINFO_NAME.
                 std::fs::copy(source_path, &dest_path)?;
-                filetime::set_file_mtime(&dest_path, mtime)?;
+                std::fs::set_times(
+                    &dest_path,
+                    std::fs::FileTimes::new().set_modified(metadata.modified()?),
+                )?;
             }
         }
 

@@ -2,7 +2,7 @@
 name = "cpio-archive"
 version = "0.10.0"
 authors = ["Gregory Szorc <gregory.szorc@gmail.com>"]
-rust-version = "1.94.1"
+rust-version = "1.99.0"
 edition = "2021"
 license = "MPL-2.0"
 description = "cpio archive reading and writing"
@@ -12,7 +12,7 @@ repository = "https://github.com/indygreg/apple-platform-rs.git"
 readme = "README.md"
 
 [dependencies]
-chrono = "0.4.44"
-is_executable = "1.0.5"
+chrono = "0.4.46"
+is_executable = "1.0.6"
 simple-file-manifest = "0.11.0"
-thiserror = "2.0.18"
+thiserror = "2.0.30"

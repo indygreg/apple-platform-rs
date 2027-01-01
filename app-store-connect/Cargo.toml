@@ -2,7 +2,7 @@
 name = "app-store-connect"
 version = "0.7.0"
 edition = "2021"
-rust-version = "1.94.1"
+rust-version = "1.99.0"
 license = "Apache-2.0 OR MIT"
 description = "Apple App Store Connect API and client"
 keywords = ["apple"]
@@ -11,18 +11,18 @@ repository = "https://github.com/indygreg/apple-platform-rs.git"
 readme = "README.md"
 
 [dependencies]
-anyhow = "1.0.102"
+anyhow = "1.0.106"
 base64 = "0.22.1"
-clap = { version = "4.6.1", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 dirs = "6.0.0"
-env_logger = "0.11.10"
-jsonwebtoken = { version = "10.3.0", features = ["rust_crypto"] }
-log = "0.4.29"
+env_logger = "0.11.13"
+jsonwebtoken = { version = "10.4.0", features = ["rust_crypto"] }
+log = "0.4.35"
 pem = "3.0.6"
-rand = "0.8.6"
+rand = "0.8.8"
 reqwest = { version = "0.12.28", default-features = false, features = ["blocking", "http2", "json", "rustls-tls-native-roots"] }
 rsa = "0.9.10"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.149"
-thiserror = "2.0.18"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.158"
+thiserror = "2.0.30"
 x509-certificate = "0.25.0"

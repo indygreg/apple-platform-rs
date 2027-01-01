@@ -207,7 +207,6 @@ dependencies = [
  "elliptic-curve 0.13.8",
  "env_logger",
  "figment",
- "filetime",
  "flate2",
  "glob",
  "goblin",

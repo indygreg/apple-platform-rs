@@ -12,7 +12,7 @@ Released on ReleaseDate.
 * `Domain`'s fields have been changed from `bool` -> `Option<bool>`.
 * `Product`'s `id` field type `String` -> `Option<String>`.
 * `VolumeCheck`'s `script` field has been changed from `bool` -> `Option<bool>`. (#213)
-* MSRV 1.81 -> 1.94.1.
+* MSRV 1.81 -> 1.99.0.
 * `scroll` 0.12 -> 0.13.
 * `serde-xml-rs` 0.6. -> 0.8.
 
