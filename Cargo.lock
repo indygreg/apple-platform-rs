@@ -138,7 +138,7 @@ name = "app-store-connect"
 version = "0.7.0"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "clap",
  "dirs",
  "env_logger",
@@ -191,7 +191,7 @@ dependencies = [
  "aws-sdk-s3",
  "aws-smithy-http 0.63.6",
  "aws-smithy-types",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bcder",
  "bitflags 2.13.4",
  "bytes",
@@ -308,7 +308,7 @@ dependencies = [
 name = "apple-xar"
 version = "0.20.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "bcder",
  "bzip2",
  "cryptographic-message-syntax",

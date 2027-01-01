@@ -12,7 +12,7 @@ repository = "https://github.com/indygreg/apple-platform-rs.git"
 readme = "README.md"
 
 [dependencies]
-base64 = "0.22.1"
+base64 = "0.23.1"
 bcder = { version = "0.7.7", optional = true }
 bzip2 = "0.6.1"
 cryptographic-message-syntax = { version = "0.28.0", optional = true }
