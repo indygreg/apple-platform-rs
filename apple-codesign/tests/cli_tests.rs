@@ -181,8 +181,11 @@ fn download_coreutils_artifact(
 
             let archive_name = archive
                 .file_names()
-                .find(|f| f.ends_with(multicall_filename))
-                .ok_or_else(|| anyhow!("could not find multicall binary in zip file"))?
+                .find(|f| match f {
+                    Ok(name) => name.ends_with(multicall_filename),
+                    Err(_) => false,
+                })
+                .ok_or_else(|| anyhow!("could not find multicall binary in zip file"))??
                 .to_string();
 
             eprintln!("extracting {} from zip file", archive_name);
